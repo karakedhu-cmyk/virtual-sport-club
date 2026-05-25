@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>龙 Sport Club · 3D Interactive</title>
+<style>
+:root {
+  --gold: #d4a843;
+  --gold-light: #f0cc6a;
+  --red: #c0160c;
+  --red-dark: #7a0c08;
+  --ink: #0d0608;
+  --paper: #f5ede0;
+  --jade: #1a6b4a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--ink);
+  overflow: hidden;
+  font-family: 'Noto Serif SC', 'Noto Serif', serif;
+  color: var(--gold);
+  cursor: crosshair;
+}
+
+#c { position: fixed; inset: 0; display: block; }
+
+/* ── LOADING ── */
+#loading {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--ink);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 18px;
+  transition: opacity 1s ease;
+}
+#loading-glyph {
+  font-size: 80px; line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 60px var(--gold), 0 0 120px #c0160c88;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+#loading-title {
+  font-size: 22px; letter-spacing: 8px;
+  color: var(--gold-light);
+}
+#loading-sub {
+  font-size: 11px; letter-spacing: 4px;
+  color: var(--gold); opacity: 0.6;
+  font-style: italic;
+}
+#loading-track {
+  width: 260px; height: 2px;
+  background: #ffffff15;
+  border-radius: 2px; overflow: hidden;
+  margin-top: 8px;
+}
+#loading-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--red), var(--gold));
+  box-shadow: 0 0 12px var(--gold);
+  transition: width 0.12s ease;
+}
+#loading-pct {
+  font-size: 10px; letter-spacing: 3px;
+  color: var(--gold); opacity: 0.5;
+}
+@keyframes pulse {
+  0%,100% { text-shadow: 0 0 40px var(--gold), 0 0 80px #c0160c66; }
+  50%      { text-shadow: 0 0 80px var(--gold), 0 0 160px #c0160caa; }
+}
+
+/* ── HUD TOP ── */
+#hud-top {
+  position: fixed; top: 0; left: 0; right: 0;
+  padding: 16px 24px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  pointer-events: none; z-index: 10;
+  background: linear-gradient(to bottom, #0d060888, transparent);
+}
+#brand {
+  display: flex; flex-direction: column; gap: 2px;
+}
+#brand-cn {
+  font-size: 26px; font-weight: 900;
+  color: var(--gold-light);
+  letter-spacing: 6px;
+  text-shadow: 0 0 24px var(--gold)88;
+}
+#brand-en {
+  font-size: 9px; letter-spacing: 5px;
+  color: var(--gold); opacity: 0.55;
+  text-transform: uppercase;
+}
+
+/* compass */
+#compass-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+#compass-svg { width: 52px; height: 52px; opacity: 0.8; }
+#compass-label { font-size: 8px; letter-spacing: 3px; opacity: 0.45; }
+
+/* ── CONTROLS BAR ── */
+#ctrl-bar {
+  position: fixed; bottom: 22px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 16px; align-items: center;
+  background: #0d060899;
+  border: 1px solid var(--gold)33;
+  border-radius: 50px;
+  padding: 10px 26px;
+  backdrop-filter: blur(14px);
+  pointer-events: none; z-index: 10;
+}
+.ctrl { display: flex; align-items: center; gap: 6px; }
+.key {
+  background: var(--gold)18;
+  border: 1px solid var(--gold)44;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 10px; color: var(--gold-light);
+  font-family: monospace;
+}
+.ctrl-label { font-size: 10px; color: var(--gold); opacity: 0.55; letter-spacing: 1px; }
+
+/* ── ROOM LABEL ── */
+#room-label {
+  position: fixed; bottom: 70px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px; letter-spacing: 4px;
+  color: var(--gold); opacity: 0;
+  text-transform: uppercase;
+  pointer-events: none; z-index: 10;
+  transition: opacity 0.5s ease;
+  text-shadow: 0 0 20px var(--gold);
+}
+
+/* ── UPLOAD PANEL ── */
+#panel {
+  position: fixed; right: 0; top: 0; bottom: 0;
+  width: 230px;
+  background: linear-gradient(160deg, #150808f5, #0d0505f5);
+  border-left: 1px solid var(--gold)33;
+  z-index: 20;
+  display: flex; flex-direction: column;
+  transform: translateX(0);
+  transition: transform 0.4s cubic-bezier(0.77,0,0.175,1);
+  backdrop-filter: blur(20px);
+  overflow: hidden;
+}
+#panel::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+#panel-inner {
+  padding: 24px 18px;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold)33 transparent;
+}
+.panel-head {
+  text-align: center; margin-bottom: 20px;
+}
+.panel-head-cn {
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 4px; color: var(--gold-light);
+}
+.panel-head-en {
+  font-size: 8px; letter-spacing: 3px;
+  color: var(--gold); opacity: 0.45;
+  margin-top: 2px;
+}
+.divider {
+  height: 1px; margin: 14px 0;
+  background: linear-gradient(90deg, transparent, var(--gold)44, transparent);
+}
+.slot-title {
+  font-size: 10px; letter-spacing: 2px;
+  color: var(--gold); opacity: 0.7;
+  margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.slot-title::before {
+  content: ''; width: 10px; height: 1px;
+  background: var(--gold)66;
+}
+.drop-zone {
+  border: 1.5px dashed var(--gold)44;
+  border-radius: 10px;
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  background: var(--gold)06;
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--gold);
+  background: var(--gold)12;
+  box-shadow: 0 0 18px var(--gold)22;
+}
+.drop-zone input[type=file] {
+  position: absolute; inset: 0;
+  opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.dz-icon { font-size: 22px; margin-bottom: 5px; display: block; }
+.dz-text { font-size: 9px; color: var(--gold); opacity: 0.55; line-height: 1.6; letter-spacing: 1px; }
+.dz-preview {
+  width: 100%; height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--gold)33;
+  margin-top: 8px;
+  display: none;
+}
+.apply-btn {
+  width: 100%; margin-top: 8px; padding: 8px;
+  background: linear-gradient(135deg, var(--red-dark), var(--red));
+  border: 1px solid var(--gold)44;
+  border-radius: 8px;
+  color: var(--gold-light);
+  font-family: inherit;
+  font-size: 10px; letter-spacing: 2px;
+  cursor: pointer;
+  display: none;
+  transition: all 0.3s;
+}
+.apply-btn:hover { box-shadow: 0 0 14px var(--gold)44; transform: translateY(-1px); }
+.apply-btn.done { background: linear-gradient(135deg, #1a4a1a, #2a7a2a); }
+
+/* panel toggle */
+#ptoggle {
+  position: fixed; right: 230px; top: 50%;
+  transform: translateY(-50%);
+  width: 28px; height: 60px;
+  background: #150808f5;
+  border: 1px solid var(--gold)33;
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 21;
+  color: var(--gold); font-size: 12px;
+  transition: all 0.4s cubic-bezier(0.77,0,0.175,1);
+}
+#ptoggle:hover { color: var(--gold-light); }
+
+/* click-to-start overlay */
+#start-overlay {
+  position: fixed; inset: 0; z-index: 15;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+#start-overlay.visible { pointer-events: auto; opacity: 1; }
+#start-ring {
+  width: 90px; height: 90px;
+  border: 2px solid var(--gold)88;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  animation: spin-ring 4s linear infinite;
+  position: relative;
+}
+#start-ring::before {
+  content: '';
+  position: absolute; inset: 6px;
+  border: 1px solid var(--gold)44;
+  border-radius: 50%;
+}
+#start-dot {
+  width: 12px; height: 12px;
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 20px var(--gold);
+}
+#start-text {
+  font-size: 11px; letter-spacing: 4px;
+  color: var(--gold); opacity: 0.7;
+  text-transform: uppercase;
+}
+@keyframes spin-ring {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div id="loading-glyph">龍</div>
+  <div id="loading-title">龙 SPORT CLUB</div>
+  <div id="loading-sub">Chinese Modern · 3D Interactive Environment</div>
+  <div id="loading-track"><div id="loading-fill"></div></div>
+  <div id="loading-pct">0%</div>
+</div>
+
+<canvas id="c"></canvas>
+
+<!-- HUD TOP -->
+<div id="hud-top">
+  <div id="brand">
+    <div id="brand-cn">龙 运动俱乐部</div>
+    <div id="brand-en">Dragon Sport Club · 3D Environment</div>
+  </div>
+  <div id="compass-wrap">
+    <svg id="compass-svg" viewBox="0 0 52 52">
+      <circle cx="26" cy="26" r="24" fill="none" stroke="#d4a84344" stroke-width="1"/>
+      <circle cx="26" cy="26" r="18" fill="none" stroke="#d4a84322" stroke-width="1"/>
+      <text x="26" y="8" text-anchor="middle" fill="#d4a843" font-size="7" font-family="serif">N</text>
+      <text x="26" y="50" text-anchor="middle" fill="#d4a84366" font-size="6" font-family="serif">S</text>
+      <text x="7"  y="29" text-anchor="middle" fill="#d4a84366" font-size="6" font-family="serif">W</text>
+      <text x="46" y="29" text-anchor="middle" fill="#d4a84366" font-size="6" font-family="serif">E</text>
+      <g id="compass-needle" style="transform-origin:26px 26px">
+        <polygon points="26,6 28,26 26,30 24,26" fill="#c0160c"/>
+        <polygon points="26,30 28,26 26,46 24,26" fill="#d4a84388"/>
+        <circle cx="26" cy="26" r="2.5" fill="#d4a843"/>
+      </g>
+    </svg>
+    <div id="compass-label">COMPASS</div>
+  </div>
+</div>
+
+<!-- Click to start -->
+<div id="start-overlay" class="visible">
+  <div id="start-ring"><div id="start-dot"></div></div>
+  <div id="start-text">คลิกเพื่อเริ่มสำรวจ · Click to Explore</div>
+</div>
+
+<!-- CONTROLS BAR -->
+<div id="ctrl-bar">
+  <div class="ctrl"><span class="key">W A S D</span><span class="ctrl-label">เดิน</span></div>
+  <div class="ctrl"><span class="key">Mouse</span><span class="ctrl-label">มองรอบ</span></div>
+  <div class="ctrl"><span class="key">Shift</span><span class="ctrl-label">วิ่ง</span></div>
+  <div class="ctrl"><span class="key">Space</span><span class="ctrl-label">กระโดด</span></div>
+</div>
+
+<div id="room-label">—</div>
+
+<!-- PANEL TOGGLE -->
+<div id="ptoggle" onclick="togglePanel()">◀</div>
+
+<!-- UPLOAD PANEL -->
+<div id="panel">
+  <div id="panel-inner">
+    <div class="panel-head">
+      <div class="panel-head-cn">上传图片</div>
+      <div class="panel-head-en">Upload Images</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Club Logo -->
+    <div class="slot-title">🏅 โลโก้สโมสร</div>
+    <div class="drop-zone" id="dz-logo">
+      <input type="file" accept="image/*" onchange="onUpload(this,'logo')">
+      <span class="dz-icon">🐉</span>
+      <div class="dz-text">โลโก้บนป้ายหลัก<br>คลิกหรือลากวางรูป</div>
+    </div>
+    <img class="dz-preview" id="prev-logo">
+    <button class="apply-btn" id="btn-logo" onclick="applyTex('logo')">适用 · APPLY</button>
+
+    <div class="divider"></div>
+
+    <!-- Jersey / Kit -->
+    <div class="slot-title">👕 ลายชุดแข่ง</div>
+    <div class="drop-zone" id="dz-jersey">
+      <input type="file" accept="image/*" onchange="onUpload(this,'jersey')">
+      <span class="dz-icon">🥋</span>
+      <div class="dz-text">ลายบนตู้โชว์เสื้อ<br>คลิกหรือลากวางรูป</div>
+    </div>
+    <img class="dz-preview" id="prev-jersey">
+    <button class="apply-btn" id="btn-jersey" onclick="applyTex('jersey')">适用 · APPLY</button>
+
+    <div class="divider"></div>
+
+    <!-- Wall Banner -->
+    <div class="slot-title">🖼 แบนเนอร์ผนัง</div>
+    <div class="drop-zone" id="dz-banner">
+      <input type="file" accept="image/*" onchange="onUpload(this,'banner')">
+      <span class="dz-icon">📜</span>
+      <div class="dz-text">แบนเนอร์ตกแต่งผนัง<br>คลิกหรือลากวางรูป</div>
+    </div>
+    <img class="dz-preview" id="prev-banner">
+    <button class="apply-btn" id="btn-banner" onclick="applyTex('banner')">适用 · APPLY</button>
+
+    <div class="divider"></div>
+
+    <!-- Trophy Plaque -->
+    <div class="slot-title">🏆 แผ่นป้ายถ้วยรางวัล</div>
+    <div class="drop-zone" id="dz-trophy">
+      <input type="file" accept="image/*" onchange="onUpload(this,'trophy')">
+      <span class="dz-icon">🥇</span>
+      <div class="dz-text">รูปบนแผ่นป้ายถ้วย<br>คลิกหรือลากวางรูป</div>
+    </div>
+    <img class="dz-preview" id="prev-trophy">
+    <button class="apply-btn" id="btn-trophy" onclick="applyTex('trophy')">适用 · APPLY</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  GLOBALS
+// ═══════════════════════════════════════════════════════
+const canvas = document.getElementById('c');
+let scene, camera, renderer, clock;
+let yaw = 0, pitch = 0, locked = false;
+let keys = {};
+let vy = 0, grounded = true;
+let panelOpen = true;
+let t = 0;
+
+// Target meshes for uploads
+const targets = { logo: [], jersey: [], banner: [], trophy: [] };
+const pending = {};
+
+// ═══════════════════════════════════════════════════════
+//  CANVAS TEXTURE FACTORY
+// ═══════════════════════════════════════════════════════
+function mkTex(w, h, fn) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  fn(cv.getContext('2d'), w, h);
+  return new THREE.CanvasTexture(cv);
+}
+
+// Marble-ish floor
+function texFloor() {
+  return mkTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#f0e8d8';
+    g.fillRect(0, 0, w, h);
+    // Marble veins
+    for (let i = 0; i < 30; i++) {
+      const x = Math.random() * w, y = Math.random() * h;
+      g.strokeStyle = `rgba(180,160,120,${Math.random() * 0.25})`;
+      g.lineWidth = Math.random() * 1.5 + 0.3;
+      g.beginPath(); g.moveTo(x, y);
+      let cx = x, cy = y;
+      for (let j = 0; j < 5; j++) {
+        cx += (Math.random() - 0.5) * 80;
+        cy += (Math.random() - 0.5) * 80;
+        g.lineTo(cx, cy);
+      }
+      g.stroke();
+    }
+    // Grid lines
+    g.strokeStyle = '#c8b89044';
+    g.lineWidth = 1;
+    for (let x2 = 0; x2 < w; x2 += 64) { g.beginPath(); g.moveTo(x2, 0); g.lineTo(x2, h); g.stroke(); }
+    for (let y2 = 0; y2 < h; y2 += 64) { g.beginPath(); g.moveTo(0, y2); g.lineTo(w, y2); g.stroke(); }
+  });
+}
+
+// Red lacquer wall
+function texWall(dark) {
+  return mkTex(512, 512, (g, w, h) => {
+    const c1 = dark ? '#4a0a06' : '#8a1208';
+    const c2 = dark ? '#350805' : '#6a0e06';
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // Subtle cloud pattern
+    for (let i = 0; i < 12; i++) {
+      const x = (i % 4) * 130, y = Math.floor(i / 4) * 130;
+      g.strokeStyle = '#d4a84318'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(x + 65, y + 65, 35, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(x + 50, y + 60, 20, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(x + 80, y + 60, 20, 0, Math.PI * 2); g.stroke();
+    }
+    // Panel lines
+    g.strokeStyle = '#d4a84344'; g.lineWidth = 2;
+    g.strokeRect(12, 12, w - 24, h - 24);
+    g.strokeRect(22, 22, w - 44, h - 44);
+  });
+}
+
+// Ceiling dark timber
+function texCeiling() {
+  return mkTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#1a0d08';
+    g.fillRect(0, 0, w, h);
+    // Beams
+    for (let x = 0; x < w; x += 64) {
+      const bGrad = g.createLinearGradient(x, 0, x + 64, 0);
+      bGrad.addColorStop(0, '#2a1508');
+      bGrad.addColorStop(0.5, '#3a2010');
+      bGrad.addColorStop(1, '#2a1508');
+      g.fillStyle = bGrad;
+      g.fillRect(x, 0, 60, h);
+      g.fillStyle = '#d4a84333';
+      g.fillRect(x, 0, 3, h);
+      g.fillRect(x + 60, 0, 3, h);
+    }
+    // Cross beams
+    for (let y = 0; y < h; y += 80) {
+      g.fillStyle = '#d4a84322';
+      g.fillRect(0, y, w, 4);
+    }
+  });
+}
+
+// Tatami / bamboo mat flooring strip
+function texMat() {
+  return mkTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#5a4a28';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      g.fillStyle = y % 16 === 0 ? '#4a3a20' : '#6a5a32';
+      g.fillRect(0, y, w, 8);
+    }
+    g.strokeStyle = '#c8a84855'; g.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) {
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+    }
+  });
+}
+
+// Gold trim texture
+function texGoldTrim() {
+  return mkTex(256, 32, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#f0cc6a');
+    gr.addColorStop(0.3, '#d4a843');
+    gr.addColorStop(0.7, '#b8922a');
+    gr.addColorStop(1, '#f0cc6a');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // Pattern
+    g.fillStyle = '#8b6010';
+    for (let x = 0; x < w; x += 16) {
+      g.fillRect(x, h/2 - 1, 8, 2);
+    }
+  });
+}
+
+// Dragon scale column
+function texColumn() {
+  return mkTex(128, 256, (g, w, h) => {
+    // Base red
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#5a0c08'); gr.addColorStop(0.4, '#8a1610');
+    gr.addColorStop(0.6, '#8a1610'); gr.addColorStop(1, '#5a0c08');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // Scales
+    for (let row = 0; row < h / 12; row++) {
+      for (let col = 0; col < w / 14; col++) {
+        const ox = (row % 2) * 7;
+        const x = col * 14 + ox, y = row * 12;
+        g.beginPath();
+        g.ellipse(x + 7, y + 6, 7, 7, 0, Math.PI, 0);
+        g.strokeStyle = '#d4a84355'; g.lineWidth = 0.8; g.stroke();
+      }
+    }
+    g.fillStyle = '#d4a843';
+    g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4);
+  });
+}
+
+// LOGO default texture
+function texLogo() {
+  return mkTex(512, 512, (g, w, h) => {
+    // Background
+    const gr = g.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+    gr.addColorStop(0, '#8a1208'); gr.addColorStop(1, '#3a0608');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // Outer ring
+    g.strokeStyle = '#d4a843'; g.lineWidth = 8;
+    g.beginPath(); g.arc(w/2, h/2, w/2 - 20, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(w/2, h/2, w/2 - 32, 0, Math.PI * 2); g.stroke();
+    // Dragon glyph
+    g.fillStyle = '#f0cc6a';
+    g.font = `bold ${w * 0.35}px serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('龍', w/2, h/2 - 20);
+    g.font = `${w * 0.1}px serif`;
+    g.fillStyle = '#d4a843';
+    g.fillText('SPORT CLUB', w/2, h/2 + 100);
+    // Stars
+    g.font = '20px serif';
+    [-80,-40,0,40,80].forEach((dx, i) => {
+      g.fillText('★', w/2 + dx, h/2 + 60);
+    });
+  });
+}
+
+// Jersey showcase texture
+function texJersey() {
+  return mkTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#c0160c';
+    g.fillRect(0, 0, w, h);
+    // Jersey shape silhouette
+    g.fillStyle = '#d4a843';
+    g.fillRect(w * 0.3, 0, w * 0.4, h * 0.15); // collar area
+    // Stripes
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = i % 2 === 0 ? '#c0160c' : '#8a0e08';
+      g.fillRect(0, h * 0.2 + i * (h * 0.16), w, h * 0.16);
+    }
+    g.strokeStyle = '#d4a843'; g.lineWidth = 2;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#f0cc6a';
+    g.font = 'bold 36px serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('龙', w/2, h/2);
+    g.font = '12px serif';
+    g.fillText('HOME KIT', w/2, h/2 + 40);
+  });
+}
+
+// Banner texture
+function texBanner() {
+  return mkTex(512, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#6a0e06'); gr.addColorStop(0.5, '#9a1610'); gr.addColorStop(1, '#6a0e06');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d4a843'; g.lineWidth = 4;
+    g.strokeRect(6, 6, w-12, h-12);
+    g.lineWidth = 1; g.strokeRect(14, 14, w-28, h-28);
+    g.fillStyle = '#f0cc6a';
+    g.font = `bold ${h * 0.45}px serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('龙 运动俱乐部', w/2, h/2);
+    g.font = `${h * 0.12}px serif`;
+    g.fillStyle = '#d4a84388';
+    g.fillText('DRAGON SPORT CLUB · SINCE 2024', w/2, h - 24);
+  });
+}
+
+// Trophy plaque
+function texTrophy() {
+  return mkTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#1a1208';
+    g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, '#d4a843'); gr.addColorStop(0.5, '#f0cc6a'); gr.addColorStop(1, '#b89030');
+    g.strokeStyle = gr; g.lineWidth = 6;
+    g.strokeRect(6, 6, w-12, h-12);
+    g.fillStyle = '#f0cc6a';
+    g.font = `${w * 0.35}px serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('🏆', w/2, h/2 - 20);
+    g.font = `bold ${w * 0.12}px serif`;
+    g.fillText('CHAMPION', w/2, h/2 + 60);
+    g.font = `${w * 0.09}px serif`;
+    g.fillStyle = '#d4a84388';
+    g.fillText('2024 SEASON', w/2, h/2 + 88);
+  });
+}
+
+// Neon sign texture
+function texNeon(text, color) {
+  return mkTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#050205';
+    g.fillRect(0, 0, w, h);
+    g.shadowColor = color; g.shadowBlur = 18;
+    g.fillStyle = color;
+    g.font = `bold ${h * 0.6}px serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, w/2, h/2);
+    g.shadowBlur = 0;
+    g.strokeStyle = color + '44'; g.lineWidth = 1;
+    g.strokeRect(4, 4, w-8, h-8);
+  });
+}
+
+// Wood texture for furniture
+function texWood() {
+  return mkTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#3a2010';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) {
+      const v = Math.sin(y * 0.3 + Math.random() * 0.5) * 12;
+      g.fillStyle = `rgba(${80 + v},${50 + v},${20 + v * 0.5},0.7)`;
+      g.fillRect(0, y, w, 3);
+    }
+    g.strokeStyle = '#1a0c0488'; g.lineWidth = 0.5;
+    for (let x = 0; x < w; x += 40) {
+      g.beginPath(); g.moveTo(x + Math.random()*5, 0); g.lineTo(x + Math.random()*5, h); g.stroke();
+    }
+  });
+}
+
+// Smoke / mist
+function texSmoke() {
+  return mkTex(256, 256, (g, w, h) => {
+    g.fillStyle = 'transparent';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) {
+      const gr = g.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+      gr.addColorStop(0, 'rgba(255,200,100,0.08)');
+      gr.addColorStop(1, 'transparent');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  MATERIALS
+// ═══════════════════════════════════════════════════════
+let mats = {};
+function buildMats() {
+  const floorT = texFloor(); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(4, 4);
+  const wallT  = texWall(false); wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping; wallT.repeat.set(2, 1);
+  const wallDT = texWall(true);  wallDT.wrapS = wallDT.wrapT = THREE.RepeatWrapping; wallDT.repeat.set(2, 1);
+  const ceilT  = texCeiling(); ceilT.wrapS = ceilT.wrapT = THREE.RepeatWrapping; ceilT.repeat.set(4, 2);
+  const colT   = texColumn();
+  const woodT  = texWood(); woodT.wrapS = woodT.wrapT = THREE.RepeatWrapping; woodT.repeat.set(2, 2);
+
+  mats.floor   = new THREE.MeshLambertMaterial({ map: floorT });
+  mats.wall    = new THREE.MeshLambertMaterial({ map: wallT });
+  mats.wallD   = new THREE.MeshLambertMaterial({ map: wallDT });
+  mats.ceil    = new THREE.MeshLambertMaterial({ map: ceilT });
+  mats.gold    = new THREE.MeshLambertMaterial({ color: 0xd4a843 });
+  mats.goldE   = new THREE.MeshBasicMaterial({ color: 0xf0cc6a });
+  mats.red     = new THREE.MeshLambertMaterial({ color: 0xc0160c });
+  mats.col     = new THREE.MeshLambertMaterial({ map: colT });
+  mats.dark    = new THREE.MeshLambertMaterial({ color: 0x0d0608 });
+  mats.wood    = new THREE.MeshLambertMaterial({ map: woodT });
+  mats.glass   = new THREE.MeshLambertMaterial({ color: 0x88ccff, transparent: true, opacity: 0.25 });
+  mats.trophy  = new THREE.MeshLambertMaterial({ color: 0xd4a843, emissive: 0x442200 });
+  mats.silver  = new THREE.MeshLambertMaterial({ color: 0xaaaaaa });
+  mats.black   = new THREE.MeshLambertMaterial({ color: 0x111111 });
+}
+
+// ═══════════════════════════════════════════════════════
+//  SCENE BUILDING
+// ═══════════════════════════════════════════════════════
+function buildScene() {
+  buildRoom();
+  buildColumns();
+  buildGoldenGate();
+  buildLogoPodium();
+  buildTrophyWall();
+  buildJerseyShowcase();
+  buildBannerWalls();
+  buildFitness();
+  buildLounge();
+  buildLanterns();
+  buildNeonSigns();
+  buildParticles();
+}
+
+function add(geo, mat, x, y, z, rx, ry, rz, parent) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  if (rx !== undefined) m.rotation.set(rx, ry, rz);
+  m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m);
+  return m;
+}
+
+function buildRoom() {
+  const W = 32, L = 48, H = 7;
+  // Floor
+  add(new THREE.BoxGeometry(W, 0.2, L), mats.floor, 0, 0, 0);
+  // Ceiling
+  add(new THREE.BoxGeometry(W, 0.3, L), mats.ceil, 0, H, 0);
+  // Walls
+  add(new THREE.BoxGeometry(W, H, 0.3), mats.wall, 0, H/2, -L/2);    // N
+  add(new THREE.BoxGeometry(W, H, 0.3), mats.wall, 0, H/2,  L/2);    // S
+  add(new THREE.BoxGeometry(0.3, H, L), mats.wallD, -W/2, H/2, 0);   // W
+  add(new THREE.BoxGeometry(0.3, H, L), mats.wallD,  W/2, H/2, 0);   // E
+
+  // Gold skirting board
+  const gt = texGoldTrim(); gt.wrapS = THREE.RepeatWrapping; gt.repeat.set(8, 1);
+  const skMat = new THREE.MeshLambertMaterial({ map: gt });
+  add(new THREE.BoxGeometry(W, 0.2, 0.05), skMat, 0, 0.1, -L/2 + 0.1);
+  add(new THREE.BoxGeometry(W, 0.2, 0.05), skMat, 0, 0.1,  L/2 - 0.1);
+  add(new THREE.BoxGeometry(0.05, 0.2, L), skMat, -W/2+0.1, 0.1, 0);
+  add(new THREE.BoxGeometry(0.05, 0.2, L), skMat,  W/2-0.1, 0.1, 0);
+
+  // Ceiling beams
+  const bMat = new THREE.MeshLambertMaterial({ color: 0x2a1508 });
+  for (let z = -18; z <= 18; z += 6) {
+    add(new THREE.BoxGeometry(W, 0.4, 0.4), bMat, 0, H - 0.2, z);
+  }
+  for (let x = -12; x <= 12; x += 8) {
+    add(new THREE.BoxGeometry(0.4, 0.4, L), bMat, x, H - 0.2, 0);
+  }
+}
+
+function buildColumns() {
+  const positions = [
+    [-13, -18], [13, -18], [-13, -6], [13, -6],
+    [-13,  6],  [13,  6],  [-13, 18], [13, 18],
+  ];
+  positions.forEach(([x, z]) => {
+    // Column body
+    const col = add(new THREE.CylinderGeometry(0.5, 0.6, 6.5, 12), mats.col, x, 3.25, z);
+    // Base
+    add(new THREE.BoxGeometry(1.4, 0.3, 1.4), mats.gold, x, 0.15, z);
+    // Capital
+    add(new THREE.BoxGeometry(1.4, 0.4, 1.4), mats.gold, x, 6.65, z);
+    // Small bracket
+    add(new THREE.BoxGeometry(1.8, 0.25, 1.8), mats.gold, x, 6.9, z);
+  });
+}
+
+function buildGoldenGate() {
+  // Entrance gate on South wall
+  const gGold = mats.gold;
+  // Left pillar
+  add(new THREE.BoxGeometry(0.6, 5, 0.6), mats.red, -3, 2.5, 23.2);
+  add(new THREE.BoxGeometry(0.6, 5, 0.6), mats.red,  3, 2.5, 23.2);
+  // Lintel
+  add(new THREE.BoxGeometry(7.2, 0.5, 0.6), gGold, 0, 5.25, 23.2);
+  // Roof curve (approximation)
+  add(new THREE.BoxGeometry(8, 0.3, 1), new THREE.MeshLambertMaterial({ color: 0x1a0d08 }), 0, 6, 23.1);
+  add(new THREE.BoxGeometry(8.4, 0.25, 1.2), gGold, 0, 5.75, 23.1);
+  // Gate sign board
+  const signTex = texNeon('龙 SPORT CLUB', '#d4a843');
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  add(new THREE.PlaneGeometry(5, 1.25), signMat, 0, 5.25, 23.0, 0, 0, 0);
+  // Hanging side panels
+  [-2.8, 2.8].forEach(x => {
+    const hp = mkTex(64, 256, (g, w, h) => {
+      g.fillStyle = '#8a1208'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#d4a843'; g.lineWidth = 2; g.strokeRect(4, 4, w-8, h-8);
+      g.fillStyle = '#f0cc6a'; g.font = `bold ${w * 0.55}px serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('龙', w/2, h/2);
+    });
+    const hpMat = new THREE.MeshBasicMaterial({ map: hp, side: THREE.DoubleSide });
+    add(new THREE.PlaneGeometry(0.5, 2), hpMat, x, 3.5, 23.0, 0, 0, 0);
+  });
+}
+
+function buildLogoPodium() {
+  // Central podium for club logo
+  add(new THREE.CylinderGeometry(2.2, 2.5, 0.15, 32), mats.gold, 0, 0.08, -18);
+  add(new THREE.CylinderGeometry(1.8, 2.2, 1.2, 32),  mats.red,  0, 0.75, -18);
+  add(new THREE.CylinderGeometry(2.0, 1.8, 0.12, 32), mats.gold, 0, 1.36, -18);
+
+  // Logo display panel (vertical)
+  const logoTex = texLogo();
+  const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, side: THREE.DoubleSide });
+  const logoMesh = add(new THREE.PlaneGeometry(3, 3), logoMat, 0, 3, -18, 0, 0, 0);
+  targets.logo.push(logoMesh);
+
+  // Glowing ring around logo
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const lgt = new THREE.PointLight(0xd4a843, 0.3, 3);
+    lgt.position.set(Math.cos(a) * 1.8, 3, -18 + Math.sin(a) * 1.8);
+    scene.add(lgt);
+  }
+
+  // Spotlight
+  const spot = new THREE.SpotLight(0xfff5d0, 2, 12, Math.PI * 0.15, 0.4);
+  spot.position.set(0, 6.8, -18);
+  spot.target.position.set(0, 1.5, -18);
+  scene.add(spot); scene.add(spot.target);
+
+  // Label
+  add(new THREE.BoxGeometry(3.5, 0.08, 0.6), mats.gold, 0, 1.42, -18);
+  const labelTex = mkTex(256, 32, (g, w, h) => {
+    g.fillStyle = '#d4a843'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1a0a05'; g.font = 'bold 14px serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('龙 SPORT CLUB · OFFICIAL CREST', w/2, h/2);
+  });
+  add(new THREE.PlaneGeometry(3.5, 0.58), new THREE.MeshBasicMaterial({ map: labelTex }), 0, 1.43, -17.69, 0, 0, 0);
+}
+
+function buildTrophyWall() {
+  // Trophy shelf on North wall
+  add(new THREE.BoxGeometry(26, 0.18, 0.6), mats.wood, 0, 4.2, -23.5);
+  add(new THREE.BoxGeometry(26, 0.18, 0.6), mats.wood, 0, 2.4, -23.5);
+
+  const trophyPositions = [-11, -8, -5, -2, 1, 4, 7, 10];
+  trophyPositions.forEach((x, i) => {
+    // Trophy cup shape
+    add(new THREE.CylinderGeometry(0.35, 0.2, 0.9, 10), mats.trophy, x, 2.85, -23.5);
+    add(new THREE.CylinderGeometry(0.1, 0.1, 0.25, 8),  mats.silver, x, 2.325, -23.5);
+    add(new THREE.CylinderGeometry(0.25, 0.25, 0.1, 8), mats.trophy, x, 2.2, -23.5);
+  });
+
+  // Trophy plaque / backdrop
+  const plaqueTex = texTrophy();
+  const plaqueMat = new THREE.MeshBasicMaterial({ map: plaqueTex });
+  const plaque = add(new THREE.PlaneGeometry(5, 2.5), plaqueMat, 0, 3.2, -23.65, 0, 0, 0);
+  targets.trophy.push(plaque);
+
+  // Backlit frame
+  add(new THREE.BoxGeometry(5.3, 2.7, 0.08), new THREE.MeshLambertMaterial({ color: 0x1a0d06, emissive: 0x100806 }), 0, 3.2, -23.7);
+
+  // Small lights above shelf
+  trophyPositions.forEach(x => {
+    const pl = new THREE.PointLight(0xffd080, 0.5, 3);
+    pl.position.set(x, 4.4, -23.2);
+    scene.add(pl);
+  });
+}
+
+function buildJerseyShowcase() {
+  // Glass display cases on E wall (x = +15)
+  [[-16, 0], [-8, 0], [0, 0]].forEach(([z, _], ci) => {
+    // Case frame
+    add(new THREE.BoxGeometry(3.2, 5, 0.12), mats.gold,  15.5, 3, z);           // back
+    add(new THREE.BoxGeometry(3.2, 5, 0.12), mats.glass, 15.5, 3, z + 1.6);     // front glass
+    add(new THREE.BoxGeometry(0.1, 5, 1.6),  mats.gold,  13.95, 3, z + 0.8);    // left
+    add(new THREE.BoxGeometry(0.1, 5, 1.6),  mats.gold,  17.05, 3, z + 0.8);    // right (clip)
+    add(new THREE.BoxGeometry(3.2, 0.1, 1.6), mats.gold, 15.5, 5.5, z + 0.8);   // top
+    add(new THREE.BoxGeometry(3.2, 0.1, 1.6), mats.gold, 15.5, 0.5, z + 0.8);   // bottom
+
+    // Jersey image
+    const jerseyTex = texJersey();
+    const jMat = new THREE.MeshBasicMaterial({ map: jerseyTex, side: THREE.DoubleSide });
+    const jMesh = add(new THREE.PlaneGeometry(2.6, 4), jMat, 15.4, 3, z + 0.05, 0, Math.PI/2, 0);
+    if (ci === 0) targets.jersey.push(jMesh);
+
+    // Inner light
+    const il = new THREE.PointLight(0xfff0d0, 0.8, 3.5);
+    il.position.set(15.5, 4, z + 0.8);
+    scene.add(il);
+  });
+}
+
+function buildBannerWalls() {
+  // Large banners on West wall
+  const bannerTex = texBanner();
+  const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex });
+  const bMesh1 = add(new THREE.PlaneGeometry(8, 3), bannerMat, -15.5, 4, -14, 0, Math.PI/2, 0);
+  const bMesh2 = add(new THREE.PlaneGeometry(8, 3), bannerMat, -15.5, 4,  8, 0, Math.PI/2, 0);
+  targets.banner.push(bMesh1, bMesh2);
+
+  // Gold frame around banners
+  [[-14, 3, 8], [8, 3, 8.5]].forEach(([z, y, w2]) => {
+    add(new THREE.BoxGeometry(0.12, 3.4, 8.4), mats.gold, -15.42, y, z);
+  });
+
+  // Side accent lights
+  [[-14], [8]].forEach(([z]) => {
+    const al = new THREE.SpotLight(0xffcc44, 1.5, 8, Math.PI * 0.2, 0.5);
+    al.position.set(-13, 6.5, z);
+    al.target.position.set(-15.5, 3.5, z);
+    scene.add(al); scene.add(al.target);
+  });
+}
+
+function buildFitness() {
+  // Fitness zone in SW quadrant — treadmills, weights
+  const bMat = mats.black;
+  // Treadmill x3
+  [-14, -10, -6].forEach(x => {
+    add(new THREE.BoxGeometry(1.2, 0.3, 2.5), bMat, x, 0.15, 16);
+    add(new THREE.BoxGeometry(0.08, 1.2, 0.08), mats.silver, x - 0.5, 0.75, 15.2);
+    add(new THREE.BoxGeometry(0.08, 1.2, 0.08), mats.silver, x + 0.5, 0.75, 15.2);
+    add(new THREE.BoxGeometry(1.1, 0.08, 0.08), mats.silver, x, 1.35, 15.2);
+    // Screen
+    const scrTex = mkTex(128, 64, (g, w, h) => {
+      g.fillStyle = '#001a00'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#00ff44'; g.font = '12px monospace';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('00:32:14  8.5km/h', w/2, h/2);
+    });
+    add(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshBasicMaterial({ map: scrTex }), x, 1.36, 15.18, 0.2, 0, 0);
+  });
+
+  // Dumbell rack
+  add(new THREE.BoxGeometry(4, 0.8, 0.4), mats.wood, -10, 0.4, 18.5);
+  for (let i = 0; i < 5; i++) {
+    const x = -12 + i;
+    add(new THREE.CylinderGeometry(0.22, 0.22, 0.35, 8), bMat, x, 0.95, 18.5);
+    add(new THREE.CylinderGeometry(0.1, 0.1, 0.9, 6),   mats.silver, x, 0.95, 18.5, 0, 0, Math.PI/2);
+    add(new THREE.CylinderGeometry(0.22, 0.22, 0.35, 8), bMat, x, 0.95, 18.5, 0, 0, 0);
+  }
+
+  // Zone label
+  const znTex = mkTex(256, 64, (g, w, h) => {
+    g.fillStyle = '#0d0608'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d4a843'; g.font = 'bold 20px serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('训练区  FITNESS ZONE', w/2, h/2);
+  });
+  add(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: znTex }), -10, 1.5, 15, 0, Math.PI, 0);
+}
+
+function buildLounge() {
+  // VIP lounge in SE corner — sofas, table
+  const sofaMat = new THREE.MeshLambertMaterial({ color: 0x2a1a08 });
+  const cushMat = new THREE.MeshLambertMaterial({ color: 0x8a1208 });
+
+  // L-shaped sofa
+  add(new THREE.BoxGeometry(4, 0.6, 1.2), sofaMat, 11, 0.3, 16);
+  add(new THREE.BoxGeometry(4, 1.0, 0.35), sofaMat, 11, 0.8, 16.55); // backrest
+  for (let i = 0; i < 3; i++) {
+    add(new THREE.BoxGeometry(1.1, 0.35, 1.0), cushMat, 9.8 + i * 1.15, 0.65, 16.1);
+  }
+  // Side piece
+  add(new THREE.BoxGeometry(1.2, 0.6, 2.5), sofaMat, 13.6, 0.3, 17.25);
+  add(new THREE.BoxGeometry(0.35, 1.0, 2.5), sofaMat, 13.95, 0.8, 17.25);
+  add(new THREE.BoxGeometry(1.0, 0.35, 1.0), cushMat, 13.5, 0.65, 16.75);
+  add(new THREE.BoxGeometry(1.0, 0.35, 1.0), cushMat, 13.5, 0.65, 17.75);
+
+  // Coffee table
+  add(new THREE.BoxGeometry(2, 0.08, 1.2), new THREE.MeshLambertMaterial({ color: 0x1a0a05, emissive: 0x050202 }), 11, 0.55, 17.8);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), mats.gold,  10.2, 0.27, 17.25);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), mats.gold,  11.8, 0.27, 17.25);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), mats.gold,  10.2, 0.27, 18.35);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), mats.gold,  11.8, 0.27, 18.35);
+
+  // Tea set
+  add(new THREE.CylinderGeometry(0.12, 0.1, 0.18, 10), new THREE.MeshLambertMaterial({ color: 0x2a1a08 }), 11, 0.62, 17.8);
+
+  // Floor mat
+  const matT = texMat(); matT.wrapS = matT.wrapT = THREE.RepeatWrapping; matT.repeat.set(2, 2);
+  add(new THREE.PlaneGeometry(6, 5), new THREE.MeshLambertMaterial({ map: matT }), 11, 0.11, 17.5, -Math.PI/2, 0, 0);
+
+  // Lounge zone label
+  const lnTex = mkTex(256, 64, (g, w, h) => {
+    g.fillStyle = '#0d0608'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d4a843'; g.font = 'bold 18px serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('贵宾休息室  VIP LOUNGE', w/2, h/2);
+  });
+  add(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: lnTex }), 11, 1.5, 15.2, 0, Math.PI, 0);
+
+  // Warm mood light
+  const ml = new THREE.PointLight(0xff8820, 0.8, 8);
+  ml.position.set(11, 2.5, 17.5);
+  scene.add(ml);
+}
+
+function buildLanterns() {
+  // Hanging lanterns throughout
+  const ltTex = mkTex(64, 96, (g, w, h) => {
+    const gr = g.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+    gr.addColorStop(0, '#ffee44'); gr.addColorStop(0.5, '#ff6600'); gr.addColorStop(1, '#cc0000');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(w/2, h/2, w/2 - 4, h/2 - 4, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#8b0000'; g.lineWidth = 1.5; g.stroke();
+    // Ribs
+    g.strokeStyle = '#cc440088'; g.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      g.beginPath(); g.moveTo(w/2, 4); g.quadraticCurveTo(4 + i * 8, h/2, w/2, h-4); g.stroke();
+    }
+    g.fillStyle = '#ffcc00'; g.fillRect(w/2-4, h-4, 8, 10);
+  });
+  const ltMat = new THREE.MeshBasicMaterial({ map: ltTex });
+  const strMat = new THREE.MeshBasicMaterial({ color: 0x886600 });
+
+  const lpos = [
+    [-10, -18], [10, -18], [-10, -12], [10, -12],
+    [-10, -6], [10, -6], [-10, 0], [10, 0],
+    [-10, 6], [10, 6], [-10, 12], [10, 12],
+    [0, -18], [0, 0], [0, 18],
+  ];
+
+  lpos.forEach(([x, z], i) => {
+    const y = 6.2;
+    // String
+    add(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 4), strMat, x, y - 0.3, z);
+    // Lantern
+    const lg = new THREE.SphereGeometry(0.28, 8, 8);
+    lg.scale(1, 1.4, 1);
+    const lm = new THREE.Mesh(lg, ltMat);
+    lm.position.set(x, y - 0.7, z);
+    lm.userData.swayT = Math.random() * Math.PI * 2;
+    lm.userData.baseY = y - 0.7;
+    scene.add(lm);
+    // Tassel
+    add(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 4), new THREE.MeshBasicMaterial({ color: 0xff6600 }), x, y - 1.1, z);
+    // Light glow
+    const gl = new THREE.PointLight(0xff8822, 0.5, 5);
+    gl.position.set(x, y - 0.8, z);
+    scene.add(gl);
+  });
+}
+
+function buildNeonSigns() {
+  const signs = [
+    { text: '力量  STRENGTH',    color: '#ff2200', pos: [-15.45, 5.8, -18], rot: [0, Math.PI/2, 0] },
+    { text: '精准  PRECISION',   color: '#00aaff', pos: [-15.45, 5.8,  2],  rot: [0, Math.PI/2, 0] },
+    { text: '荣耀  GLORY',       color: '#ffcc00', pos: [0, 5.8, -23.8],    rot: [0, 0, 0] },
+  ];
+  signs.forEach(s => {
+    const t = texNeon(s.text, s.color);
+    const m = new THREE.MeshBasicMaterial({ map: t });
+    const mesh = add(new THREE.PlaneGeometry(4, 1), m, ...s.pos, ...s.rot);
+    // Glow light
+    const gl = new THREE.PointLight(parseInt(s.color.replace('#',''), 16), 0.6, 6);
+    gl.position.set(...s.pos);
+    scene.add(gl);
+  });
+}
+
+function buildParticles() {
+  const pGeo = new THREE.BufferGeometry();
+  const count = 200;
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    pos[i*3]   = (Math.random() - 0.5) * 30;
+    pos[i*3+1] = Math.random() * 6;
+    pos[i*3+2] = (Math.random() - 0.5) * 46;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pMat = new THREE.PointsMaterial({ color: 0xd4a843, size: 0.06, transparent: true, opacity: 0.5 });
+  const pts = new THREE.Points(pGeo, pMat);
+  pts.userData.isParticles = true;
+  scene.add(pts);
+}
+
+// ═══════════════════════════════════════════════════════
+//  LIGHTS
+// ═══════════════════════════════════════════════════════
+function buildLights() {
+  scene.add(new THREE.AmbientLight(0x180808, 1.2));
+
+  // Main overhead
+  const main = new THREE.DirectionalLight(0xfff5e0, 0.5);
+  main.position.set(0, 8, 0);
+  main.castShadow = true;
+  scene.add(main);
+
+  // Ceiling down-lights grid
+  const dlPos = [
+    [-8, -12], [8, -12], [-8, 0], [8, 0], [-8, 12], [8, 12], [0, -18], [0, 6],
+  ];
+  dlPos.forEach(([x, z]) => {
+    const dl = new THREE.PointLight(0xfff8e0, 0.7, 10);
+    dl.position.set(x, 6.5, z);
+    scene.add(dl);
+  });
+
+  // Red accent strips
+  const rStrips = [[-15.3, 3, -6], [15.3, 3, -6], [-15.3, 3, 10], [15.3, 3, 10]];
+  rStrips.forEach(([x, y, z]) => {
+    const rl = new THREE.PointLight(0xcc1100, 0.6, 8);
+    rl.position.set(x, y, z);
+    scene.add(rl);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  UPLOAD HANDLING
+// ═══════════════════════════════════════════════════════
+function onUpload(input, type) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      pending[type] = img;
+      const prev = document.getElementById('prev-' + type);
+      prev.src = e.target.result; prev.style.display = 'block';
+      const btn = document.getElementById('btn-' + type);
+      btn.style.display = 'block'; btn.classList.remove('done');
+      btn.textContent = '适用 · APPLY';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  document.getElementById('dz-' + type).classList.remove('over');
+}
+
+function applyTex(type) {
+  const img = pending[type]; if (!img) return;
+  const cv = document.createElement('canvas');
+  cv.width = img.width; cv.height = img.height;
+  cv.getContext('2d').drawImage(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.needsUpdate = true;
+  targets[type].forEach(mesh => {
+    mesh.material.map = tex;
+    mesh.material.needsUpdate = true;
+  });
+  const btn = document.getElementById('btn-' + type);
+  btn.classList.add('done'); btn.textContent = '✓ สำเร็จ · APPLIED';
+}
+
+// ═══════════════════════════════════════════════════════
+//  PANEL TOGGLE
+// ═══════════════════════════════════════════════════════
+function togglePanel() {
+  panelOpen = !panelOpen;
+  const panel = document.getElementById('panel');
+  const toggle = document.getElementById('ptoggle');
+  if (panelOpen) {
+    panel.style.transform = 'translateX(0)';
+    toggle.style.right = '230px';
+    toggle.textContent = '▶';
+  } else {
+    panel.style.transform = 'translateX(230px)';
+    toggle.style.right = '0px';
+    toggle.textContent = '◀';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT & MAIN LOOP
+// ═══════════════════════════════════════════════════════
+function init() {
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0d0608, 0.022);
+
+  camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 200);
+  camera.position.set(0, 1.75, 20);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.75;
+
+  clock = new THREE.Clock();
+  buildMats();
+  buildLights();
+  buildScene();
+  setupEvents();
+  animate();
+}
+
+function setupEvents() {
+  canvas.addEventListener('click', () => {
+    canvas.requestPointerLock();
+    document.getElementById('start-overlay').classList.remove('visible');
+  });
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === canvas;
+    if (!locked) document.getElementById('start-overlay').classList.add('visible');
+  });
+  document.addEventListener('mousemove', e => {
+    if (!locked) return;
+    yaw   -= e.movementX * 0.0018;
+    pitch -= e.movementY * 0.0018;
+    pitch = Math.max(-1.1, Math.min(1.1, pitch));
+  });
+  document.addEventListener('keydown', e => { keys[e.code] = true; });
+  document.addEventListener('keyup',   e => { keys[e.code] = false; });
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+  // Drag-drop
+  ['logo','jersey','banner','trophy'].forEach(type => {
+    const dz = document.getElementById('dz-' + type);
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('over');
+      const f = e.dataTransfer.files[0]; if (!f) return;
+      const fakeInput = { files: [f] };
+      onUpload(fakeInput, type);
+    });
+  });
+}
+
+function getRoom(x, z) {
+  if (z < -14) return '展示大厅  DISPLAY HALL';
+  if (z > 12 && x < 0) return '训练区  FITNESS ZONE';
+  if (z > 12 && x > 0) return '贵宾休息室  VIP LOUNGE';
+  return '主厅  MAIN HALL';
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t = clock.getElapsedTime();
+
+  // Camera rotation
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+
+  // Movement
+  const spd = keys['ShiftLeft'] || keys['ShiftRight'] ? 10 : 5;
+  const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const rgt = new THREE.Vector3( Math.cos(yaw), 0, -Math.sin(yaw));
+  const mv  = new THREE.Vector3();
+  if (keys['KeyW'] || keys['ArrowUp'])    mv.addScaledVector(fwd, 1);
+  if (keys['KeyS'] || keys['ArrowDown'])  mv.addScaledVector(fwd, -1);
+  if (keys['KeyA'] || keys['ArrowLeft'])  mv.addScaledVector(rgt, -1);
+  if (keys['KeyD'] || keys['ArrowRight']) mv.addScaledVector(rgt, 1);
+  if (mv.lengthSq() > 0) mv.normalize();
+  camera.position.addScaledVector(mv, spd * dt);
+
+  // Jump / gravity
+  if (keys['Space'] && grounded) { vy = 5; grounded = false; }
+  vy -= 15 * dt;
+  camera.position.y += vy * dt;
+  if (camera.position.y < 1.75) { camera.position.y = 1.75; vy = 0; grounded = true; }
+
+  // Bounds
+  camera.position.x = Math.max(-15.4, Math.min(15.4, camera.position.x));
+  camera.position.z = Math.max(-23.2, Math.min(23.2, camera.position.z));
+
+  // Lantern sway
+  scene.children.forEach(obj => {
+    if (obj.userData.swayT !== undefined) {
+      obj.position.y = obj.userData.baseY + Math.sin(t * 0.9 + obj.userData.swayT) * 0.08;
+      obj.rotation.z = Math.sin(t * 0.7 + obj.userData.swayT) * 0.04;
+    }
+  });
+
+  // Particles drift
+  scene.children.forEach(obj => {
+    if (obj.userData.isParticles) {
+      const pos = obj.geometry.attributes.position.array;
+      for (let i = 1; i < pos.length; i += 3) {
+        pos[i] += 0.003;
+        if (pos[i] > 7) pos[i] = 0.1;
+      }
+      obj.geometry.attributes.position.needsUpdate = true;
+    }
+  });
+
+  // Compass
+  document.getElementById('compass-needle').style.transform = `rotate(${yaw}rad)`;
+
+  // Room label
+  const rl = document.getElementById('room-label');
+  const roomName = getRoom(camera.position.x, camera.position.z);
+  if (rl.textContent !== roomName) {
+    rl.style.opacity = '0';
+    setTimeout(() => { rl.textContent = roomName; rl.style.opacity = '0.7'; }, 300);
+  }
+
+  renderer.render(scene, camera);
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOOT SEQUENCE
+// ═══════════════════════════════════════════════════════
+(function boot() {
+  const fill = document.getElementById('loading-fill');
+  const pct  = document.getElementById('loading-pct');
+  let p = 0;
+  const iv = setInterval(() => {
+    p += Math.random() * 12 + 3;
+    if (p >= 100) { p = 100; clearInterval(iv); }
+    fill.style.width = p + '%';
+    pct.textContent  = Math.floor(p) + '%';
+    if (p >= 100) {
+      setTimeout(() => {
+        init();
+        const ldg = document.getElementById('loading');
+        ldg.style.opacity = '0';
+        setTimeout(() => ldg.style.display = 'none', 1000);
+      }, 400);
+    }
+  }, 90);
+})();
+</script>
+</body>
+</html>
